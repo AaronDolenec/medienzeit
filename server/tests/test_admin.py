@@ -182,3 +182,13 @@ def test_package_contains_new_key(client, settings, client_build):
 
 def test_package_only_for_laptops(client, client_build):
     assert post(client, "/admin/device/tv/package", {}).status_code == 400
+
+
+def test_stale_hosts_are_collapsed(client):
+    collector.last_hosts = (2_000_000_000, [
+        {"HostName": "TIZEN", "IPAddress": "192.168.178.44", "MACAddress": "D4:9D:C0:51:B6:6E", "Active": False},
+        {"HostName": "PC-6A-B4-03-E9-35-24", "IPAddress": "", "MACAddress": "6A:B4:03:E9:35:24", "Active": False},
+    ])
+    r = client.get("/admin/device/tv")
+    details = r.text.index("Weitere 1 alte Einträge")
+    assert r.text.index("TIZEN") < details < r.text.index("PC-6A-B4-03-E9-35-24")

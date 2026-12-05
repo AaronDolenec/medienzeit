@@ -152,12 +152,16 @@ def _edit_model(request: Request, conn, dev: db.Device, error: str | None = None
     for h in hosts:
         h["checked"] = h["mac"] in selected
         h["owner"] = owners.get(h["mac"])
+    # stale entries (no IP, not on, not selected, e.g. old random MACs) are collapsed
+    main = [h for h in hosts if h["active"] or h["ip"] or h["checked"]]
+    stale = [h for h in hosts if h not in main]
     today = tl.local_date(int(time.time()), settings.tz)
     return {
         "title": dev.name,
         "device": dev,
         "name": dev.name if name is None else name,
-        "hosts": hosts,
+        "hosts": main,
+        "stale_hosts": stale,
         "hosts_stamp": stamp,
         "extra_macs": ", ".join(m for m in sorted(selected) if m not in known),
         "error": error,

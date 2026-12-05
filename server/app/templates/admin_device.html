@@ -20,17 +20,23 @@
   {% else %}
   <p class="muted">Nur nötig für den Hinweis „Laptop im WLAN, aber das Programm meldet sich nicht“. Kann leer bleiben.</p>
   {% endif %}
-  {% if hosts %}
-  <p class="muted small">Liste der FritzBox, Stand {{ hosts_stamp }}.</p>
+  {% macro host_list(items) %}
   <ul class="hosts">
-  {% for h in hosts %}
+  {% for h in items %}
     <li><label>
       <input type="checkbox" name="mac" value="{{ h.mac }}" {% if h.checked %}checked{% endif %}>
       <span class="h-main"><strong>{{ h.name }}</strong> {% if h.active %}<span class="on">● an</span>{% else %}<span class="muted">○ aus</span>{% endif %}</span>
-      <span class="h-sub muted small num">{{ h.ip }} · {{ h.mac }}{% if h.owner %} · gehört zu „{{ h.owner }}“{% endif %}</span>
+      <span class="h-sub muted small num">{% if h.ip %}{{ h.ip }} · {% endif %}{{ h.mac }}{% if h.owner %} · gehört zu „{{ h.owner }}“{% endif %}</span>
     </label></li>
   {% endfor %}
   </ul>
+  {% endmacro %}
+  {% if hosts or stale_hosts %}
+  <p class="muted small">Liste der FritzBox, Stand {{ hosts_stamp }}.</p>
+  {{ host_list(hosts) }}
+  {% if stale_hosts %}
+  <details><summary>Weitere {{ stale_hosts|length }} alte Einträge (ohne IP-Adresse)</summary>{{ host_list(stale_hosts) }}</details>
+  {% endif %}
   {% else %}
   <p class="warn">Die Geräteliste der FritzBox ist gerade nicht verfügbar. Die MAC-Adresse kann unten von Hand eingetragen werden.</p>
   {% endif %}
