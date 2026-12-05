@@ -135,7 +135,10 @@ async def callback(request: Request):
     try:
         token = await oauth.oidc.authorize_access_token(request)
     except OAuthError as e:
-        log.warning("OIDC callback rejected: %s", e.error)
+        if session_valid(request.session):
+            # e.g. the callback URL was requested twice; the first request already logged in
+            return RedirectResponse("/", status_code=303)
+        log.warning("OIDC callback rejected: %s (login must start and end at BASE_URL)", e.error)
         return _message(request, 400, "Anmeldung fehlgeschlagen",
                         "Die Anmeldung konnte nicht abgeschlossen werden.", "Erneut anmelden")
     except httpx.HTTPError as e:
@@ -154,9 +157,13 @@ async def callback(request: Request):
                         "Die Anmeldung konnte nicht abgeschlossen werden.", "Erneut anmelden")
 
     groups = await _groups(oauth, token, claims, settings.oidc_groups_claim)
-    if not set(groups) & set(settings.oidc_allowed_groups):
-        log.warning("access denied for sub=%s (no allowed group in claim %r)",
-                    claims["sub"], settings.oidc_groups_claim)
+    allowed = {g.casefold() for g in settings.oidc_allowed_groups}
+    if not {g.strip().casefold() for g in groups} & allowed:
+        log.warning(
+            "access denied for sub=%s: claim %r contains %s, allowed are %s; ID token claims: %s",
+            claims["sub"], settings.oidc_groups_claim, groups or "nothing",
+            list(settings.oidc_allowed_groups), sorted(k for k in claims if k not in ("nonce", "at_hash")),
+        )
         request.session.clear()
         return _message(request, 403, "Kein Zugriff",
                         "Dieses Konto hat keinen Zugriff auf Medienzeit.", "Erneut anmelden")

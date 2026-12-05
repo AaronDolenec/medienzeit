@@ -193,3 +193,24 @@ def test_configured_scopes_are_requested(env, settings, provider):
         r = c.get("/auth/login")
         q = parse_qs(urlparse(r.headers["location"]).query)
         assert q["scope"] == ["openid profile groups"]
+
+
+def test_group_names_are_case_insensitive(anon, provider):
+    provider.claims["groups"] = ["Medienzeit "]
+    assert login(anon, provider).status_code == 303
+
+
+def test_denied_login_logs_received_groups(anon, provider, caplog):
+    provider.claims["groups"] = ["kinder", "familie"]
+    with caplog.at_level("WARNING", logger="app.auth"):
+        assert login(anon, provider).status_code == 403
+    text = caplog.text
+    assert "['kinder', 'familie']" in text and "['medienzeit']" in text and "groups" in text
+
+
+def test_duplicate_callback_after_login_redirects(anon, provider):
+    r = anon.get("/auth/login")
+    code, state = provider.authorize(r.headers["location"])
+    assert anon.get("/auth/callback", params={"code": code, "state": state}).status_code == 303
+    again = anon.get("/auth/callback", params={"code": code, "state": state})
+    assert again.status_code == 303 and again.headers["location"] == "/"
