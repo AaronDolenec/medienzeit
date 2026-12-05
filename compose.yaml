@@ -2,7 +2,7 @@
 # and with `docker compose up -d` (variables from a local .env file).
 services:
   medienzeit:
-    image: ghcr.io/OWNER/medienzeit:latest
+    image: ghcr.io/aarondolenec/medienzeit:latest
     restart: unless-stopped
     environment:
       BASE_URL: ${BASE_URL}

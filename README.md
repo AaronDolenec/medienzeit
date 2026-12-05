@@ -19,13 +19,22 @@ Fernseher über die FritzBox (Zeiten im WLAN), Windows-Laptops über ein kleines
 - Issuer-URL: `https://<authentik>/application/o/medienzeit/`.
 
 ### 3. Server (im Heimnetz, TR-064 ist nur lokal erreichbar)
+Das fertige Image `ghcr.io/aarondolenec/medienzeit:latest` (amd64 und arm64) baut GitHub Actions bei
+jedem Push auf `main`.
+
+**Portainer:** *Stacks → Add stack → Repository*, URL `https://github.com/AaronDolenec/medienzeit`,
+Compose path `compose.yaml`. Unter *Environment variables* die Werte aus `.env.example` eintragen
+(`SESSION_SECRET`: `openssl rand -hex 32`). Optional „Automatic updates“ aktivieren und für neue Images
+„Re-pull image“ wählen.
+
+**Ohne Portainer:**
 ```sh
-cp .env.example .env      # Werte eintragen; SESSION_SECRET: openssl rand -hex 32
-docker compose up -d --build
-docker compose logs -f    # bei Fehlern in .env steht hier, was fehlt
+cp .env.example .env      # Werte eintragen
+docker compose up -d
+docker compose logs -f    # bei Fehlern in den Variablen steht hier, was fehlt
 ```
-Die Daten liegen im Docker-Volume `medienzeit-data` (SQLite). Für einen Laptop mit ARM-Prozessor:
-`docker compose build --build-arg CLIENT_ARCH=arm64`.
+Die Daten liegen im Docker-Volume `medienzeit-data` (SQLite). Für Laptops mit ARM-Prozessor das Image
+selbst bauen: `docker build --build-arg CLIENT_ARCH=arm64 -t ghcr.io/aarondolenec/medienzeit:latest .`
 
 Diagnose der FritzBox-Verbindung (zeigt alle bekannten Geräte):
 ```sh
