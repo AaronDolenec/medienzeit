@@ -34,8 +34,29 @@ jobs:
           go test ./...
           GOOS=windows GOARCH=amd64 go vet ./...
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: client/go.mod
+          cache-dependency-path: client/go.sum
+      - name: Client tests on Windows (incl. Win32 calls)
+        working-directory: client
+        run: |
+          go test -v ./...
+          go build -trimpath -ldflags "-H=windowsgui -s -w" -o package/medienzeit.exe .
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r server/requirements.txt
+      - name: End-to-end install, permissions, heartbeat, uninstall
+        shell: powershell
+        run: .github/ci/windows_e2e.ps1
+
   image:
-    needs: test
+    needs: [test, windows]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
