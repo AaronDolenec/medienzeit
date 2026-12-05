@@ -52,7 +52,7 @@ def test_segments_are_stored_for_the_right_laptop(anon, settings, tokens):
     assert app_rows(settings, "laptop") == []
     conn = db.connect(settings.db_path)
     assert db.app_labels(conn) == {"chrome.exe": "Google Chrome", "mc.exe": "Minecraft"}
-    assert abs(int(db.get_state(conn, "agent_last_seen:laptop-2")) - NOW) < 5
+    assert NOW <= int(db.get_state(conn, "agent_last_seen:laptop-2")) <= time.time()
     assert db.latest_interval(conn, "laptop-2", "poll")
     conn.close()
 
