@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -78,6 +78,10 @@ def create_app(
             {"title": "Das hat nicht geklappt", "text": detail, "action": "/", "action_label": "Zur Startseite"},
             status_code=exc.status_code,
         )
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return Response(status_code=204, headers={"Cache-Control": "max-age=86400"})
 
     @app.get("/healthz")
     def healthz():

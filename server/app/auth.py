@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 SESSION_COOKIE = "mz_session"
 SESSION_MAX_AGE = 7 * 86400
-PUBLIC_PATHS = {"/healthz", "/api/ingest"}
+PUBLIC_PATHS = {"/healthz", "/api/ingest", "/favicon.ico"}
 PUBLIC_PREFIXES = ("/auth/", "/static/")
 
 router = APIRouter(prefix="/auth")
@@ -90,7 +90,10 @@ class RequireLogin:
         if session:
             session.clear()  # expired or incomplete
         response: Response
-        if scope["method"] in ("GET", "HEAD"):
+        headers = dict(scope.get("headers") or [])
+        dest = headers.get(b"sec-fetch-dest", b"document")
+        if scope["method"] in ("GET", "HEAD") and dest in (b"document", b"empty"):
+            # only page navigations start a login; images etc. must not overwrite the session
             target = scope["path"]
             if scope.get("query_string"):
                 target += "?" + scope["query_string"].decode("latin-1")
@@ -111,6 +114,11 @@ def _message(request: Request, status: int, title: str, text: str, action_label:
     )
 
 
+def _no_store(response: Response) -> Response:
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @router.get("/login")
 async def login(request: Request, next: str | None = None):
     settings: Settings = request.app.state.settings
@@ -118,7 +126,7 @@ async def login(request: Request, next: str | None = None):
     request.session.pop("user", None)
     request.session["next"] = safe_next(next)
     try:
-        return await oauth.oidc.authorize_redirect(request, settings.base_url + "/auth/callback")
+        return _no_store(await oauth.oidc.authorize_redirect(request, settings.base_url + "/auth/callback"))
     except Exception as e:
         log.warning("OIDC login start failed: %s: %s", type(e).__name__, e)
         return _message(

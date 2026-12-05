@@ -22,6 +22,15 @@ def test_without_session_redirects_to_login(anon):
     assert anon.get("/docs").status_code == 303
 
 
+def test_subresource_requests_never_start_a_login(anon):
+    # e.g. the browser's automatic favicon/image request after a failed login
+    r = anon.get("/week", headers={"Sec-Fetch-Dest": "image"})
+    assert r.status_code == 401 and "set-cookie" not in r.headers
+    assert anon.get("/", headers={"Sec-Fetch-Dest": "document"}).status_code == 303
+    r = anon.get("/favicon.ico")
+    assert r.status_code == 204 and "set-cookie" not in r.headers
+
+
 def test_public_paths_need_no_session(anon):
     assert anon.get("/healthz").status_code == 200
     assert anon.get("/static/style.css").status_code == 200
@@ -40,6 +49,7 @@ def test_login_redirect_uses_pkce_and_fixed_redirect_uri(anon):
     assert q["redirect_uri"] == "https://medienzeit.example.org/auth/callback"
     assert q["code_challenge_method"] == "S256" and len(q["code_challenge"]) >= 43
     assert "openid" in q["scope"].split() and q["state"] and q["nonce"]
+    assert r.headers["cache-control"] == "no-store"
 
 
 def test_successful_login_sets_secure_session(anon, provider):
