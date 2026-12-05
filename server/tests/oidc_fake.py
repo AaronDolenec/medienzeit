@@ -21,6 +21,7 @@ class FakeProvider:
         self.key = RSAKey.generate_key(2048, parameters={"kid": "k1", "use": "sig", "alg": "RS256"})
         self.claims: dict = {"sub": "user-1", "name": "Erwachsene Person", "groups": ["medienzeit"]}
         self.override: dict = {}  # claims forced into the ID token (e.g. wrong aud)
+        self.userinfo: dict | None = None  # served at the userinfo endpoint if set
         self.sign_key = self.key
         self.down = False
         self.pending: dict[str, dict] = {}  # code -> {nonce, challenge, redirect_uri}
@@ -52,12 +53,17 @@ class FakeProvider:
                 "authorization_endpoint": "https://auth.example.org/application/o/authorize/",
                 "token_endpoint": "https://auth.example.org/application/o/token/",
                 "jwks_uri": ISSUER + "jwks/",
+                "userinfo_endpoint": "https://auth.example.org/application/o/userinfo/",
                 "id_token_signing_alg_values_supported": ["RS256"],
             })
         if url == ISSUER + "jwks/":
             return httpx.Response(200, json={"keys": [self.key.as_dict(private=False)]})
         if url == "https://auth.example.org/application/o/token/" and request.method == "POST":
             return self._token(request)
+        if url == "https://auth.example.org/application/o/userinfo/":
+            if request.headers.get("authorization") != "Bearer at" or self.userinfo is None:
+                return httpx.Response(401)
+            return httpx.Response(200, json=self.userinfo)
         return httpx.Response(404)
 
     def _token(self, request: httpx.Request) -> httpx.Response:

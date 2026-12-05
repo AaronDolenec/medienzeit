@@ -17,6 +17,11 @@ Fernseher über die FritzBox (Zeiten im WLAN), Windows-Laptops über ein kleines
   (der Scope `profile` liefert den `groups`-Claim).
 - Anwendung mit Slug `medienzeit` anlegen; Gruppe `medienzeit` mit beiden Erwachsenen an die Anwendung binden.
 - Issuer-URL: `https://<authentik>/application/o/medienzeit/`.
+- **Gruppen-Claim:** Die App liest die Gruppen aus dem Claim `OIDC_GROUPS_CLAIM` (Standard `groups`,
+  Liste von Gruppennamen). Zugang hat, wer mindestens eine Gruppe aus `OIDC_ALLOWED_GROUP` hat (mehrere
+  mit Komma trennen). Eigenes Property-Mapping in Authentik, z. B. Scope `groups`:
+  `return {"groups": [g.name for g in request.user.ak_groups.all()]}` – dann `OIDC_SCOPES=openid profile email groups`.
+  Steht der Claim nicht im ID-Token, fragt die App den UserInfo-Endpunkt ab.
 
 ### 3. Server (im Heimnetz, TR-064 ist nur lokal erreichbar)
 Das fertige Image `ghcr.io/aarondolenec/medienzeit:latest` (amd64 und arm64) baut GitHub Actions bei

@@ -34,7 +34,7 @@ def build_oauth(settings: Settings, **client_kwargs) -> OAuth:
         client_secret=settings.oidc_client_secret,
         server_metadata_url=settings.oidc_issuer.rstrip("/") + "/.well-known/openid-configuration",
         client_kwargs={
-            "scope": "openid profile email",
+            "scope": settings.oidc_scopes,
             "code_challenge_method": "S256",
             "timeout": 10,
             **client_kwargs,
@@ -153,9 +153,10 @@ async def callback(request: Request):
         return _message(request, 400, "Anmeldung fehlgeschlagen",
                         "Die Anmeldung konnte nicht abgeschlossen werden.", "Erneut anmelden")
 
-    groups = claims.get("groups")
-    if not isinstance(groups, list) or settings.oidc_allowed_group not in groups:
-        log.warning("access denied for sub=%s (group missing)", claims["sub"])
+    groups = await _groups(oauth, token, claims, settings.oidc_groups_claim)
+    if not set(groups) & set(settings.oidc_allowed_groups):
+        log.warning("access denied for sub=%s (no allowed group in claim %r)",
+                    claims["sub"], settings.oidc_groups_claim)
         request.session.clear()
         return _message(request, 403, "Kein Zugriff",
                         "Dieses Konto hat keinen Zugriff auf Medienzeit.", "Erneut anmelden")
@@ -169,6 +170,31 @@ async def callback(request: Request):
     request.session["login_at"] = int(time.time())
     log.info("login sub=%s", claims["sub"])
     return RedirectResponse(next_url, status_code=303)
+
+
+def _as_groups(value) -> list[str] | None:
+    """A groups claim as list of names: list of strings, or a single string."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [g for g in value if isinstance(g, str)]
+    return None
+
+
+async def _groups(oauth: OAuth, token: dict, claims: dict, claim: str) -> list[str]:
+    """Groups from the ID token; falls back to the userinfo endpoint if the claim is missing."""
+    groups = _as_groups(claims.get(claim))
+    if groups is not None:
+        return groups
+    try:
+        info = await oauth.oidc.userinfo(token=token)
+    except Exception as e:
+        log.warning("userinfo request failed: %s: %s", type(e).__name__, e)
+        return []
+    if info.get("sub") != claims.get("sub"):  # userinfo must describe the same user
+        log.warning("userinfo sub does not match ID token")
+        return []
+    return _as_groups(info.get(claim)) or []
 
 
 @router.get("/logout")

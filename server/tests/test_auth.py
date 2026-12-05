@@ -4,7 +4,11 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from joserfc.jwk import RSAKey
 
+from fastapi.testclient import TestClient
+
 from app import auth
+from app.config import load_settings
+from app.main import create_app
 
 from .oidc_fake import login
 
@@ -61,8 +65,10 @@ def test_missing_groups_claim_is_403(anon, provider):
     assert login(anon, provider).status_code == 403
 
 
-def test_groups_claim_must_be_a_list(anon, provider):
+def test_groups_claim_as_single_string(anon, provider):
     provider.claims["groups"] = "medienzeit"
+    assert login(anon, provider).status_code == 303
+    provider.claims["groups"] = {"medienzeit": True}  # unusable shape -> no access
     assert login(anon, provider).status_code == 403
 
 
@@ -139,3 +145,51 @@ def test_tampered_cookie_is_ignored(anon, provider):
     assert anon.get("/", headers={"cookie": f"{auth.SESSION_COOKIE}={value}"}).status_code == 200
     tampered = value[:-4] + "AAAA"
     assert anon.get("/", headers={"cookie": f"{auth.SESSION_COOKIE}={tampered}"}).status_code == 303
+
+
+def make_client(settings_env, provider, **overrides):
+    s = load_settings({**settings_env, **overrides})
+    app = create_app(s, start_collector=False, oidc_client_kwargs={"transport": provider.transport})
+    return TestClient(app, base_url="https://testserver", follow_redirects=False)
+
+
+def test_custom_groups_claim(env, settings, provider):
+    provider.claims = {"sub": "user-1", "roles": ["medienzeit"]}
+    with make_client(env, provider, OIDC_GROUPS_CLAIM="roles") as c:
+        assert login(c, provider).status_code == 303
+    provider.claims = {"sub": "user-1", "groups": ["medienzeit"]}  # wrong claim name
+    with make_client(env, provider, OIDC_GROUPS_CLAIM="roles") as c:
+        assert login(c, provider).status_code == 403
+
+
+def test_any_of_several_allowed_groups(env, settings, provider):
+    provider.claims["groups"] = ["familie", "eltern"]
+    with make_client(env, provider, OIDC_ALLOWED_GROUP="medienzeit, eltern") as c:
+        assert login(c, provider).status_code == 303
+    provider.claims["groups"] = ["kinder"]
+    with make_client(env, provider, OIDC_ALLOWED_GROUP="medienzeit, eltern") as c:
+        assert login(c, provider).status_code == 403
+
+
+def test_groups_from_userinfo_when_missing_in_id_token(anon, provider):
+    del provider.claims["groups"]
+    provider.userinfo = {"sub": "user-1", "groups": ["medienzeit"]}
+    assert login(anon, provider).status_code == 303
+
+
+def test_userinfo_for_another_user_is_ignored(anon, provider):
+    del provider.claims["groups"]
+    provider.userinfo = {"sub": "someone-else", "groups": ["medienzeit"]}
+    assert login(anon, provider).status_code == 403
+
+
+def test_userinfo_failure_means_no_access(anon, provider):
+    del provider.claims["groups"]  # userinfo endpoint answers 401
+    assert login(anon, provider).status_code == 403
+
+
+def test_configured_scopes_are_requested(env, settings, provider):
+    with make_client(env, provider, OIDC_SCOPES="openid profile groups") as c:
+        r = c.get("/auth/login")
+        q = parse_qs(urlparse(r.headers["location"]).query)
+        assert q["scope"] == ["openid profile groups"]

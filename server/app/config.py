@@ -44,7 +44,9 @@ class Settings:
     oidc_issuer: str
     oidc_client_id: str
     oidc_client_secret: str
-    oidc_allowed_group: str
+    oidc_allowed_groups: tuple[str, ...]  # access if the user has any of them
+    oidc_groups_claim: str
+    oidc_scopes: str
     session_secret: str
     tz: ZoneInfo
     retention_days: int
@@ -116,7 +118,14 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
     oidc_issuer = _https_url(env, "OIDC_ISSUER", problems)
     oidc_client_id = _required(env, "OIDC_CLIENT_ID", problems)
     oidc_client_secret = _required(env, "OIDC_CLIENT_SECRET", problems)
-    oidc_allowed_group = _required(env, "OIDC_ALLOWED_GROUP", problems)
+    raw_groups = _required(env, "OIDC_ALLOWED_GROUP", problems)
+    oidc_allowed_groups = tuple(g.strip() for g in raw_groups.split(",") if g.strip())
+    if raw_groups and not oidc_allowed_groups:
+        problems.append("OIDC_ALLOWED_GROUP enthält keine Gruppe")
+    oidc_groups_claim = env.get("OIDC_GROUPS_CLAIM", "").strip() or "groups"
+    oidc_scopes = " ".join((env.get("OIDC_SCOPES", "").strip() or "openid profile email").split())
+    if "openid" not in oidc_scopes.split():
+        problems.append("OIDC_SCOPES muss 'openid' enthalten")
     session_secret = _secret(env, "SESSION_SECRET", problems)
 
     tz = ZoneInfo("UTC")
@@ -148,7 +157,9 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         oidc_issuer=oidc_issuer,
         oidc_client_id=oidc_client_id,
         oidc_client_secret=oidc_client_secret,
-        oidc_allowed_group=oidc_allowed_group,
+        oidc_allowed_groups=oidc_allowed_groups,
+        oidc_groups_claim=oidc_groups_claim,
+        oidc_scopes=oidc_scopes,
         session_secret=session_secret,
         tz=tz,
         retention_days=retention_days,

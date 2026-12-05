@@ -50,3 +50,24 @@ def test_fritz_only_settings_for_cli():
 )
 def test_parse_mac(value, expected):
     assert parse_mac(value) == expected
+
+
+def test_oidc_group_settings(env):
+    s = load_settings(env)
+    assert s.oidc_allowed_groups == ("medienzeit",)
+    assert s.oidc_groups_claim == "groups" and s.oidc_scopes == "openid profile email"
+    env.update(OIDC_ALLOWED_GROUP=" eltern ,medienzeit,, ", OIDC_GROUPS_CLAIM="roles",
+               OIDC_SCOPES="openid  groups")
+    s = load_settings(env)
+    assert s.oidc_allowed_groups == ("eltern", "medienzeit")
+    assert s.oidc_groups_claim == "roles" and s.oidc_scopes == "openid groups"
+
+
+@pytest.mark.parametrize("key, value, message", [
+    ("OIDC_SCOPES", "profile groups", "openid"),
+    ("OIDC_ALLOWED_GROUP", " , ", "keine Gruppe"),
+])
+def test_oidc_group_settings_invalid(env, key, value, message):
+    env[key] = value
+    with pytest.raises(ConfigError, match=message):
+        load_settings(env)

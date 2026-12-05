@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 ## 8. Authentifizierung
 - OIDC Authorization Code Flow mit PKCE über Authlib, Discovery aus `OIDC_ISSUER`.
 - Redirect-URI fest aus `BASE_URL` + `/auth/callback`.
-- Zugriff nur, wenn der `groups`-Claim `OIDC_ALLOWED_GROUP` enthält, sonst 403 (`denied.html`).
+- Zugriff nur, wenn der Gruppen-Claim (`OIDC_GROUPS_CLAIM`, Standard `groups`) mindestens eine Gruppe aus `OIDC_ALLOWED_GROUP` (kommagetrennt) enthält, sonst 403 (`denied.html`). Claim als Liste oder einzelner String; fehlt er im ID-Token, wird der UserInfo-Endpunkt gefragt (gleicher `sub` Pflicht). Scopes über `OIDC_SCOPES` (Standard `openid profile email`).
 - Signiertes Session-Cookie: HttpOnly, Secure, SameSite=Lax, 7 Tage. Logout unter `/auth/logout`.
 - Ohne Session erreichbar sind nur `/auth/*`, `/healthz`, `/static/*`, `/api/ingest` (Token). Keine Debug- oder Bypass-Schalter, OpenAPI/Docs deaktivieren.
 - Umsetzung: Starlette `SessionMiddleware` (itsdangerous) + Login-Middleware nach dem Prinzip "standardmäßig gesperrt". Scope `openid profile email` (bei Authentik liefert `profile` den `groups`-Claim). Die 7 Tage gelten ab Login (absolut, `login_at` in der Session).
