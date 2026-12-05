@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block content %}
+{% for c in cards %}
+<section class="card" aria-labelledby="h-{{ c.device.id }}">
+  <div class="card-head">
+    <h2 id="h-{{ c.device.id }}">{{ c.device.name }}</h2>
+    <span class="status">Woche: <strong class="num">{{ c.total }}</strong> {{ c.total_label }}</span>
+  </div>
+  <div class="week">
+    <div class="w-axis" aria-hidden="true"><span></span><span class="w-ticks"><i style="left:0">0</i><i style="left:25%">6</i><i style="left:50%">12</i><i style="left:75%">18</i><i style="left:100%">24</i></span><span></span></div>
+    {% for r in c.rows %}
+    <a class="w-row{% if r.future %} future{% endif %}" href="/?d={{ r.day.isoformat() }}">
+      <span class="w-day">{{ r.label }}</span>
+      <span class="w-bar">{{ m.bar(r.bar, true) }}</span>
+      <span class="w-sum num">{{ r.total }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% if c.apps %}
+  <h3>Top-Programme der Woche</h3>
+  {{ m.apps(c.apps, 8) }}
+  {% endif %}
+</section>
+{% endfor %}
+{% set ns = namespace(gap=false, warn=false) %}
+{% for c in cards %}{% for r in c.rows %}{% for s in r.bar.segs %}{% if s.cls == 'gap' %}{% set ns.gap = true %}{% elif s.cls == 'warn' %}{% set ns.warn = true %}{% endif %}{% endfor %}{% endfor %}{% endfor %}
+{{ m.legend(ns.gap, ns.warn, false) }}
+{% endblock %}

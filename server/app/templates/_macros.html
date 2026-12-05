@@ -1,0 +1,37 @@
+{% macro bar(b, gridlines=false) %}
+<div class="bar" aria-hidden="true">
+  <div class="track{% if gridlines %} grid{% endif %}">
+    {% for s in b.segs %}<div class="seg seg-{{ s.cls }}" style="left:{{ s.left }}%;width:{{ s.width }}%" title="{{ s.title }}"></div>{% endfor %}
+    {% if b.midnight is not none %}<div class="prev" style="width:{{ b.midnight }}%"></div><div class="midnight" style="left:{{ b.midnight }}%"></div>{% endif %}
+    {% if b.now is not none %}<div class="now" style="left:{{ b.now }}%"></div>{% endif %}
+  </div>
+  {% if b.prev_label %}
+  <div class="daylabels"><span class="d-prev" style="width:{{ b.midnight }}%">{{ b.prev_label }}</span><span class="d-day">{{ b.day_label }}</span></div>
+  {% endif %}
+  <div class="ticks">{% for left, label in b.ticks %}<span style="left:{{ left }}%">{{ label }}</span>{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{% macro apps(rows, top) %}
+<ol class="apps">
+{% for a in rows[:top] %}{{ app_row(a) }}{% endfor %}
+</ol>
+{% if rows|length > top %}
+<details><summary>{{ rows|length - top }} weitere Programme</summary>
+<ol class="apps">{% for a in rows[top:] %}{{ app_row(a) }}{% endfor %}</ol>
+</details>
+{% endif %}
+{% endmacro %}
+
+{% macro app_row(a) %}
+<li><span class="a-name">{{ a.label }}</span><span class="a-dur num">{{ a.duration }}</span><span class="a-bar"><span style="width:{{ a.pct }}%"></span></span></li>
+{% endmacro %}
+
+{% macro legend(show_gap, show_warn, show_prev) %}
+<ul class="legend" aria-label="Legende">
+  <li><span class="sw sw-use"></span>genutzt / im WLAN</li>
+  {% if show_prev %}<li><span class="sw sw-prev"></span>Vorabend</li>{% endif %}
+  {% if show_gap %}<li><span class="sw sw-gap"></span>keine Daten (FritzBox nicht erreicht)</li>{% endif %}
+  {% if show_warn %}<li><span class="sw sw-warn"></span>im WLAN, Client meldet sich nicht</li>{% endif %}
+</ul>
+{% endmacro %}

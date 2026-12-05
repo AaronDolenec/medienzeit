@@ -1,0 +1,8 @@
+.env
+*.db
+*.db-*
+**/__pycache__
+**/.pytest_cache
+server/tests
+server/seed_demo.py
+*.md

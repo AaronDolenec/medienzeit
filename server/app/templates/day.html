@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m %}
+{% block content %}
+{% if not cards %}<section class="card message"><h2>Noch keine Geräte</h2><p>Unter „Verwaltung“ Fernseher oder Laptop hinzufügen.</p><a class="button" href="/admin">Zur Verwaltung</a></section>{% endif %}
+{% for c in cards %}
+<section class="card" aria-labelledby="h-{{ c.device.id }}">
+  <div class="card-head">
+    <h2 id="h-{{ c.device.id }}">{{ c.device.name }}</h2>
+    {% if is_today %}<span class="status status-{{ c.status_kind }}">{{ c.status }}</span>{% endif %}
+  </div>
+  <p class="total"><span class="num">{{ c.total }}</span> <span class="unit">{{ c.total_label }}</span></p>
+  {% for w in c.warnings %}<p class="warn" role="alert">⚠ {{ w }}</p>{% endfor %}
+  {{ m.bar(c.bar) }}
+  {% if c.sessions %}
+  <ul class="sessions">
+  {% for s in c.sessions %}
+    <li{% if s.live %} class="live"{% endif %}><span class="s-range num">{{ s.range }}</span><span class="s-dur num">{{ s.duration }}</span>{% if s.apps %}<span class="s-apps">{{ s.apps }}</span>{% endif %}</li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ 'Keine Nutzung' if c.device.type == 'laptop' else 'Nicht im WLAN' }} an diesem Tag.</p>
+  {% endif %}
+  {% if c.apps %}
+  <h3>Programme</h3>
+  {{ m.apps(c.apps, 8) }}
+  {% endif %}
+  {% for n in c.notes %}<p class="note">{{ n }}</p>{% endfor %}
+</section>
+{% endfor %}
+{% set ns = namespace(gap=false, warn=false) %}
+{% for c in cards %}{% for s in c.bar.segs %}{% if s.cls == 'gap' %}{% set ns.gap = true %}{% elif s.cls == 'warn' %}{% set ns.warn = true %}{% endif %}{% endfor %}{% endfor %}
+{{ m.legend(ns.gap, ns.warn, true) }}
+{% endblock %}

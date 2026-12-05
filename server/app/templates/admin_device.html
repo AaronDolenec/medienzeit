@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="/admin">‹ Zurück zur Verwaltung</a></p>
+<h2 class="page-title">{{ device.name }}</h2>
+<p class="muted">{{ type_labels[device.type] }}</p>
+{% if notice %}<p class="ok" role="status">✓ {{ notice }}</p>{% endif %}
+{% if error %}<p class="warn" role="alert">⚠ {{ error }}</p>{% endif %}
+
+<form method="post" action="/admin/device/{{ device.id }}" class="form">
+<section class="card">
+  <h2>Name</h2>
+  <label class="sr-only" for="name">Name</label>
+  <input id="name" name="name" required maxlength="40" value="{{ name }}">
+</section>
+
+<section class="card">
+  <h2>{{ 'Welches Gerät in der FritzBox ist es?' if device.type == 'tv' else 'Laptop in der FritzBox (freiwillig)' }}</h2>
+  {% if device.type == 'tv' %}
+  <p class="muted">Tipp: Gerät einschalten und kurz warten – eingeschaltete Geräte stehen oben mit „● an“. Seite neu laden aktualisiert die Liste.</p>
+  {% else %}
+  <p class="muted">Nur nötig für den Hinweis „Laptop im WLAN, aber das Programm meldet sich nicht“. Kann leer bleiben.</p>
+  {% endif %}
+  {% if hosts %}
+  <p class="muted small">Liste der FritzBox, Stand {{ hosts_stamp }}.</p>
+  <ul class="hosts">
+  {% for h in hosts %}
+    <li><label>
+      <input type="checkbox" name="mac" value="{{ h.mac }}" {% if h.checked %}checked{% endif %}>
+      <span class="h-main"><strong>{{ h.name }}</strong> {% if h.active %}<span class="on">● an</span>{% else %}<span class="muted">○ aus</span>{% endif %}</span>
+      <span class="h-sub muted small num">{{ h.ip }} · {{ h.mac }}{% if h.owner %} · gehört zu „{{ h.owner }}“{% endif %}</span>
+    </label></li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p class="warn">Die Geräteliste der FritzBox ist gerade nicht verfügbar. Die MAC-Adresse kann unten von Hand eingetragen werden.</p>
+  {% endif %}
+  <details {% if extra_macs or not hosts %}open{% endif %}>
+    <summary>MAC-Adresse von Hand eintragen</summary>
+    <label class="small">Mehrere mit Komma trennen <input name="extra" value="{{ extra_macs }}" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off"></label>
+  </details>
+</section>
+<button type="submit" class="primary">Speichern</button>
+</form>
+
+{% if device.type == 'laptop' %}
+<section class="card">
+  <h2>Programm auf dem Laptop</h2>
+  <p>{% if last_seen %}Das Programm hat sich zuletzt <strong>{{ last_seen }}</strong> gemeldet.{% elif device.has_token %}Installationspaket wurde erstellt, das Programm hat sich aber noch nicht gemeldet.{% else %}Noch nicht installiert.{% endif %}</p>
+  <ol class="steps">
+    <li>Am Laptop mit einem <strong>Administrator-Konto</strong> anmelden.</li>
+    <li>Hier das Installationspaket herunterladen (oder auf einem USB-Stick hinübertragen).</li>
+    <li>Die ZIP-Datei mit Rechtsklick → „Alle extrahieren…“ entpacken.</li>
+    <li>Im Ordner „Medienzeit“ doppelt auf <strong>Installieren.cmd</strong> klicken und die Nachfrage mit „Ja“ bestätigen. Falls Windows „Der Computer wurde durch Windows geschützt“ meldet: „Weitere Informationen“ → „Trotzdem ausführen“.</li>
+    <li>Fertig. Nach der nächsten Anmeldung des Kindes erscheinen die Zeiten hier.</li>
+  </ol>
+  {% if client_ready %}
+  <form method="post" action="/admin/device/{{ device.id }}/package">
+    {% if device.has_token %}<p class="muted small">Achtung: Ein neues Paket macht das alte ungültig. Ein bereits installiertes Programm muss dann neu installiert werden.</p>{% endif %}
+    <button type="submit">Installationspaket herunterladen</button>
+  </form>
+  {% else %}
+  <p class="warn">Das Windows-Programm fehlt auf dem Server (wird beim Bau des Containers erzeugt).</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card danger">
+  <h2>Gerät löschen</h2>
+  <form method="post" action="/admin/device/{{ device.id }}/delete" class="form">
+    <label class="choice"><input type="checkbox" name="confirm" value="ja"> Ja, „{{ device.name }}“ und alle erfassten Zeiten löschen</label>
+    <button type="submit" class="danger">Löschen</button>
+  </form>
+</section>
+{% endblock %}

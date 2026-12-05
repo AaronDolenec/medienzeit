@@ -1,0 +1,20 @@
+﻿Medienzeit – Installation auf dem Laptop
+=========================================
+
+1. Mit einem Administrator-Konto am Laptop anmelden.
+2. Diese ZIP-Datei mit Rechtsklick > "Alle extrahieren..." entpacken.
+3. Im entpackten Ordner doppelt auf "Installieren.cmd" klicken.
+4. Die Frage "Möchten Sie zulassen, dass ..." mit "Ja" beantworten.
+   Falls Windows meldet "Der Computer wurde durch Windows geschützt":
+   auf "Weitere Informationen" und dann "Trotzdem ausführen" klicken.
+5. Warten, bis "Fertig!" erscheint, dann das Fenster schließen.
+
+Ab der nächsten Anmeldung erscheinen die Zeiten in Medienzeit.
+Das Programm läuft unsichtbar im Hintergrund und erfasst nur,
+welches Programm wann aktiv genutzt wird – keine Fenstertitel,
+keine Webseiten, keine Eingaben.
+
+Entfernen: "Deinstallieren.cmd" doppelklicken (ebenfalls mit "Ja" bestätigen).
+
+Wichtig: Diese Datei enthält einen persönlichen Schlüssel für diesen Laptop.
+Nach der Installation kann der entpackte Ordner gelöscht werden.

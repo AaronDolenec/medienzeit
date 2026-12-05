@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="crumbs"><a href="/">‹ Zurück zur Übersicht</a></p>
+<h2 class="page-title">Verwaltung</h2>
+{% if notice %}<p class="ok" role="status">✓ {{ notice }}</p>{% endif %}
+
+<section class="card">
+  <h2>Geräte</h2>
+  {% if rows %}
+  <ul class="admin-list">
+  {% for r in rows %}
+    <li>
+      <a href="/admin/device/{{ r.device.id }}">
+        <strong>{{ r.device.name }}</strong>
+        <span class="muted">{{ type_labels[r.device.type] }}</span>
+        <span class="{{ 'warn-text' if r.warn else 'muted' }}">{{ '⚠ ' if r.warn }}{{ r.info }}</span>
+      </a>
+    </li>
+  {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Noch keine Geräte angelegt.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Gerät hinzufügen</h2>
+  <form method="post" action="/admin/devices" class="form">
+    <label>Name <input name="name" required maxlength="40" placeholder="z. B. Fernseher Wohnzimmer"></label>
+    <fieldset>
+      <legend>Art</legend>
+      {% for value, label in type_labels.items() %}
+      <label class="choice"><input type="radio" name="type" value="{{ value }}" required {% if loop.first %}checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Hinzufügen</button>
+  </form>
+</section>
+{% endblock %}

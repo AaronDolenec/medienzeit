@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+{% if is_today %}<meta http-equiv="refresh" content="60">{% endif %}
+<title>Medienzeit · {{ title }}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Medienzeit</h1>
+    <span class="links"><a href="/admin">Verwaltung</a> · <a href="/auth/logout">Abmelden</a></span>
+  </div>
+  {% if view in ('day', 'week') %}
+  {% set base = '/week' if view == 'week' else '/' %}
+  <nav class="nav" aria-label="Zeitraum">
+    <a class="step" href="{{ base }}?d={{ prev.isoformat() }}" aria-label="zurück">‹</a>
+    <span class="current">{{ title }}</span>
+    {% if next %}<a class="step" href="{{ base }}?d={{ next.isoformat() }}" aria-label="weiter">›</a>
+    {% else %}<span class="step disabled" aria-hidden="true">›</span>{% endif %}
+  </nav>
+  <nav class="modes" aria-label="Ansicht">
+    <a href="/?d={{ day.isoformat() }}" {% if view == 'day' %}aria-current="page"{% endif %}>Tag</a>
+    <a href="/week?d={{ day.isoformat() }}" {% if view == 'week' %}aria-current="page"{% endif %}>Woche</a>
+    {% if not is_today %}<a class="today" href="{{ base }}">Heute</a>{% endif %}
+  </nav>
+  {% endif %}
+</header>
+<main>
+{% if fritz_stale is defined and fritz_stale %}
+<p class="banner" role="alert">⚠ FritzBox seit {{ fritz_last or 'Start' }} nicht erreicht – Fernseher-Daten fehlen.</p>
+{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

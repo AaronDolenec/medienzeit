@@ -1,0 +1,32 @@
+# Works with Portainer (Stack from Git repository, variables set in the stack UI)
+# and with `docker compose up -d` (variables from a local .env file).
+services:
+  medienzeit:
+    image: ghcr.io/OWNER/medienzeit:latest
+    restart: unless-stopped
+    environment:
+      BASE_URL: ${BASE_URL}
+      FRITZ_ADDRESS: ${FRITZ_ADDRESS:-192.168.178.1}
+      FRITZ_USER: ${FRITZ_USER}
+      FRITZ_PASSWORD: ${FRITZ_PASSWORD}
+      OIDC_ISSUER: ${OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_ALLOWED_GROUP: ${OIDC_ALLOWED_GROUP:-medienzeit}
+      SESSION_SECRET: ${SESSION_SECRET}
+      TZ: ${TZ:-Europe/Berlin}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+    ports:
+      - "${BIND_IP:-0.0.0.0}:8000:8000"
+    volumes:
+      - medienzeit-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  medienzeit-data:
